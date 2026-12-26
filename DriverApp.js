@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { colors, radius } from './theme';
 import DriverApplication from './DriverApplication';
+import RideTypes from './RideTypes';
 import { Avatar } from './photos';
 import { Button, CircleButton, Sheet } from './ui';
 import {
@@ -108,7 +109,7 @@ function DriverPending({ profile, onRefresh, onOpenMenu }) {
 }
 
 // ---------- Approved driver ----------
-function DriverHome({ profile, onOpenMenu }) {
+function DriverHome({ profile, onOpenMenu, onProfileChanged }) {
   const insets = useSafeAreaInsets();
   const mapRef = useRef(null);
   const lastSent = useRef(0);
@@ -119,6 +120,10 @@ function DriverHome({ profile, onOpenMenu }) {
   const [rider, setRider] = useState(null);
   const [busy, setBusy] = useState(false);
   const [today, setToday] = useState({ total: 0, count: 0 });
+  const [typesOpen, setTypesOpen] = useState(false);
+  const enabledRef = useRef(profile.enabled_types || ['standard']);
+  enabledRef.current = profile.enabled_types || ['standard'];
+  const enabled = profile.enabled_types || ['standard'];
 
   const loadEarnings = () =>
     myTrips(profile.id)
@@ -197,7 +202,7 @@ function DriverHome({ profile, onOpenMenu }) {
         const here = pos || DEFAULT_LOCATION;
         const fit = rows
           .filter((r) => r.rider_id !== profile.id)
-          .filter((r) => r.ride_type === 'standard' || r.ride_type === profile.vehicle_class)
+          .filter((r) => enabledRef.current.includes(r.ride_type))
           .map((r) => ({ ...r, away: distanceMiles(here, pickupOf(r)) }))
           .filter((r) => !pos || r.away <= MAX_PICKUP_MILES)
           .sort((a, b) => a.away - b.away);
@@ -418,6 +423,22 @@ function DriverHome({ profile, onOpenMenu }) {
             </>
           )}
 
+          <Pressable
+            onPress={() => {
+              setTypesOpen(true);
+              getProfile(profile.id)
+                .then((p) => p && onProfileChanged(p))
+                .catch(() => {});
+            }}
+            style={styles.typesRow}
+          >
+            <Ionicons name="options-outline" size={20} color={colors.black} />
+            <Text style={styles.typesText} numberOfLines={1}>
+              {enabled.map((t) => typeInfo(t).name).join(' · ')}
+            </Text>
+            {(profile.requested_types || []).length ? <Text style={styles.typesReview}>In review</Text> : null}
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
           <Button
             title={busy ? 'Please wait…' : online ? 'Go offline' : 'Go online'}
             variant={online ? 'light' : 'primary'}
@@ -500,6 +521,10 @@ function DriverHome({ profile, onOpenMenu }) {
           />
         </Sheet>
       )}
+
+      {typesOpen && (
+        <RideTypes profile={profile} onChanged={(p) => p && onProfileChanged(p)} onClose={() => setTypesOpen(false)} />
+      )}
     </View>
   );
 }
@@ -539,7 +564,7 @@ export default function DriverApp({ profile, onProfileChanged, onOpenMenu }) {
     return <DriverApplication profile={profile} onDone={refresh} onOpenMenu={onOpenMenu} />;
   }
   if (profile.driver_status !== 'approved') return <DriverPending profile={profile} onRefresh={refresh} onOpenMenu={onOpenMenu} />;
-  return <DriverHome profile={profile} onOpenMenu={onOpenMenu} />;
+  return <DriverHome profile={profile} onOpenMenu={onOpenMenu} onProfileChanged={onProfileChanged} />;
 }
 
 const styles = StyleSheet.create({
@@ -557,6 +582,17 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   fine: { fontSize: 13, color: colors.gray, marginVertical: 14, lineHeight: 18 },
+  typesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginBottom: 8,
+  },
+  typesText: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.black },
+  typesReview: { fontSize: 12, fontWeight: '700', color: colors.gray },
   riderRow: { flexDirection: 'row', alignItems: 'center' },
   meAvatar: { width: 96, height: 96, borderRadius: 48, alignSelf: 'center', marginBottom: 16 },
   carCard: {

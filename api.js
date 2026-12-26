@@ -148,6 +148,14 @@ export async function setMyPhoto(profileId, base64) {
   return check(await supabase.rpc('set_my_photo', { p_path: path }));
 }
 
+export async function requestRideTypes(types) {
+  return check(await supabase.rpc('request_ride_types', { p_types: types }));
+}
+
+export async function setEnabledTypes(types) {
+  return check(await supabase.rpc('set_enabled_types', { p_types: types }));
+}
+
 export async function hasDriverApplication(profileId) {
   const rows = check(await supabase.from('driver_applications').select('id').eq('id', profileId).limit(1));
   return !!(rows && rows.length);

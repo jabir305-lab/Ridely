@@ -166,3 +166,79 @@ begin
 end $$;
 revoke execute on function public.set_my_photo(text) from public, anon;
 grant execute on function public.set_my_photo(text) to authenticated;
+
+-- ---------- Ride types per driver ----------
+alter table public.profiles add column if not exists approved_types text[] not null default array['standard'];
+alter table public.profiles add column if not exists enabled_types text[] not null default array['standard'];
+alter table public.profiles add column if not exists requested_types text[] not null default array[]::text[];
+
+create or replace function public.request_ride_types(p_types text[]) returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; wanted text[];
+begin
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null or me.driver_status <> 'approved' then raise exception 'Only approved drivers can request ride types'; end if;
+  select coalesce(array_agg(distinct t), array[]::text[]) into wanted
+    from unnest(p_types) t where t in ('xl', 'black') and not (t = any(me.approved_types));
+  update public.profiles set requested_types = (
+      select coalesce(array_agg(distinct t), array[]::text[]) from unnest(requested_types || wanted) t)
+   where id = me.id returning * into me;
+  return me;
+end $$;
+
+create or replace function public.set_enabled_types(p_types text[]) returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; keep text[];
+begin
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null then raise exception 'Please sign in first'; end if;
+  select coalesce(array_agg(distinct t), array[]::text[]) into keep
+    from unnest(p_types) t where t = any(me.approved_types);
+  if cardinality(keep) = 0 then raise exception 'Keep at least one ride type on'; end if;
+  update public.profiles set enabled_types = keep where id = me.id returning * into me;
+  return me;
+end $$;
+
+-- Owner only (run in SQL Editor): select * from admin_set_ride_type('<driver id>', 'xl', true);
+create or replace function public.admin_set_ride_type(p_driver uuid, p_type text, p_approved boolean) returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles;
+begin
+  if p_type not in ('xl', 'black') then raise exception 'Use xl or black'; end if;
+  update public.profiles set
+    approved_types = case when p_approved
+        then (select array_agg(distinct t) from unnest(approved_types || array[p_type]) t)
+        else array_remove(approved_types, p_type) end,
+    enabled_types = case when p_approved
+        then (select array_agg(distinct t) from unnest(enabled_types || array[p_type]) t)
+        else array_remove(enabled_types, p_type) end,
+    requested_types = array_remove(requested_types, p_type),
+    vehicle_class = case when p_approved then p_type
+        when vehicle_class = p_type then 'standard' else vehicle_class end
+  where id = p_driver returning * into me;
+  return me;
+end $$;
+
+create or replace function public.accept_ride(p_ride uuid) returns public.rides
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; r public.rides;
+begin
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null or me.driver_status <> 'approved' then
+    raise exception 'Your driver account is not approved yet';
+  end if;
+  if exists (select 1 from public.rides where driver_id = me.id and status in ('accepted', 'arrived', 'ontrip')) then
+    raise exception 'Finish your current trip first';
+  end if;
+  update public.rides
+     set driver_id = me.id, status = 'accepted', accepted_at = now()
+   where id = p_ride and status = 'requested' and rider_id is distinct from me.id
+     and ride_type = any(me.approved_types) and ride_type = any(me.enabled_types)
+  returning * into r;
+  if r.id is null then raise exception 'This ride is no longer available'; end if;
+  return r;
+end $$;
+
+revoke execute on function public.request_ride_types(text[]), public.set_enabled_types(text[]) from public, anon;
+grant execute on function public.request_ride_types(text[]), public.set_enabled_types(text[]) to authenticated;
+revoke execute on function public.admin_set_ride_type(uuid, text, boolean) from public, anon, authenticated;
