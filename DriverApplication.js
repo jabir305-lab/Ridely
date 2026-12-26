@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, radius } from './theme';
-import { Button } from './ui';
+import { Button, GlassBackground } from './ui';
 import { uploadImage, submitDriverApplication } from './api';
 import { pickPhoto } from './photos';
 
@@ -193,7 +193,7 @@ export default function DriverApplication({ profile, onDone, onOpenMenu }) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.page}>
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
-        <View style={[styles.head, { paddingTop: insets.top + 10 }]}>
+        <GlassBackground style={[styles.head, { paddingTop: insets.top + 10 }]}>
           <Pressable onPress={onOpenMenu} hitSlop={12}>
             <Ionicons name="menu" size={28} color={colors.white} />
           </Pressable>
@@ -201,7 +201,7 @@ export default function DriverApplication({ profile, onDone, onOpenMenu }) {
           <Text style={styles.sub}>
             Keep 85% of every fare, plus 100% of tips. Takes about 5 minutes. Have your license, registration and insurance card ready.
           </Text>
-        </View>
+        </GlassBackground>
 
         <View style={{ padding: 20 }}>
           <Section n="1" title="Profile photo">
@@ -288,7 +288,7 @@ export default function DriverApplication({ profile, onDone, onOpenMenu }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.white },
-  head: { backgroundColor: colors.black, paddingHorizontal: 20, paddingBottom: 26 },
+  head: { paddingHorizontal: 20, paddingBottom: 30 },
   title: { color: colors.white, fontSize: 30, fontWeight: '800', marginTop: 18 },
   sub: { color: colors.yellow, fontSize: 15, marginTop: 8, lineHeight: 21 },
   section: { marginBottom: 22 },

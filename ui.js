@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, shadow, float } from './theme';
+import { colors, radius, shadow, float, glass } from './theme';
 
 export const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 export const select = () => Haptics.selectionAsync().catch(() => {});
@@ -45,11 +45,41 @@ export function Button({ title, onPress, variant = 'primary', disabled, style, i
   );
 }
 
+// Frosted-glass panel that floats over the map
 export function Sheet({ children, style }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }, style]}>
+      <View style={styles.sheetGlass} pointerEvents="none">
+        <BlurView intensity={90} tint="light" style={StyleSheet.absoluteFill} />
+        <View style={styles.sheetTint} />
+      </View>
       <View style={styles.handle} />
+      {children}
+    </View>
+  );
+}
+
+// Dark background with soft glowing yellow and amber light, blurred
+export function GlassBackground({ style, children }) {
+  return (
+    <View style={[styles.bg, style]}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={[styles.blob, { width: 340, height: 340, top: -110, left: -120, backgroundColor: glass.glowYellow, opacity: 0.6 }]} />
+        <View style={[styles.blob, { width: 300, height: 300, top: 140, right: -150, backgroundColor: glass.glowAmber, opacity: 0.5 }]} />
+        <View style={[styles.blob, { width: 260, height: 260, bottom: -90, left: 10, backgroundColor: glass.glowCream, opacity: 0.22 }]} />
+        <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+// Frosted card for dark glass screens
+export function GlassCard({ children, style }) {
+  return (
+    <View style={[styles.glassCard, style]}>
+      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}
     </View>
   );
@@ -108,19 +138,37 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.white,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingHorizontal: 20,
     paddingTop: 8,
     ...shadow,
   },
+  sheetGlass: {
+    ...StyleSheet.absoluteFillObject,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: glass.lightBorder,
+  },
+  sheetTint: { ...StyleSheet.absoluteFillObject, backgroundColor: glass.lightFill },
+  bg: { backgroundColor: colors.black, overflow: 'hidden' },
+  blob: { position: 'absolute', borderRadius: 999 },
+  glassCard: {
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: glass.darkBorder,
+    backgroundColor: glass.darkFill,
+  },
   handle: {
     alignSelf: 'center',
     width: 36,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#D1D1D6',
+    backgroundColor: 'rgba(60,60,67,0.3)',
     marginBottom: 16,
   },
   circleWrap: { borderRadius: 24, ...float },

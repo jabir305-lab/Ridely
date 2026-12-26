@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, APP_NAME } from './theme';
 import { formatPrice, myTrips, typeInfo, setMyPhoto, getProfile } from './api';
 import { pickPhoto, Avatar } from './photos';
+import { GlassBackground } from './ui';
 
 function Item({ icon, label, onPress, danger, highlight }) {
   return (
@@ -67,7 +68,7 @@ export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode
 
   const header =
     page === 'menu' ? (
-      <View style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+      <GlassBackground style={[styles.hero, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={onClose} hitSlop={12} style={styles.close}>
           <Ionicons name="close" size={28} color={colors.white} />
         </Pressable>
@@ -89,7 +90,7 @@ export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode
             </Text>
           </View>
         </View>
-      </View>
+      </GlassBackground>
     ) : (
       <View style={[styles.subHeader, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={() => setPage('menu')} hitSlop={12}>
@@ -208,7 +209,7 @@ export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode
 
 const styles = StyleSheet.create({
   wrap: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.white, zIndex: 20 },
-  hero: { backgroundColor: colors.black, paddingHorizontal: 20, paddingBottom: 24 },
+  hero: { paddingHorizontal: 20, paddingBottom: 28 },
   close: { alignSelf: 'flex-end', marginBottom: 10 },
   profileRow: { flexDirection: 'row', alignItems: 'center' },
   camBadge: {

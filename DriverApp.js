@@ -23,7 +23,7 @@ import { colors, radius, float } from './theme';
 import DriverApplication from './DriverApplication';
 import RideTypes from './RideTypes';
 import { Avatar } from './photos';
-import { Button, CircleButton, Sheet } from './ui';
+import { Button, CircleButton, Sheet, GlassBackground } from './ui';
 import {
   DEFAULT_LOCATION,
   typeInfo,
@@ -66,7 +66,7 @@ function DriverPending({ profile, onRefresh, onOpenMenu }) {
   return (
     <View style={styles.page}>
       <StatusBar style="light" />
-      <View style={[styles.pageHead, { paddingTop: insets.top + 10 }]}>
+      <GlassBackground style={[styles.pageHead, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={onOpenMenu} hitSlop={12}>
           <Ionicons name="menu" size={28} color={colors.white} />
         </Pressable>
@@ -76,7 +76,7 @@ function DriverPending({ profile, onRefresh, onOpenMenu }) {
             ? 'Your driver account is paused. Contact Ridely support for help.'
             : "Thanks for applying! We'll approve your account after reviewing your details. You can keep riding in the meantime."}
         </Text>
-      </View>
+      </GlassBackground>
       <View style={{ padding: 20 }}>
         {profile.avatar_url ? (
           <Image source={{ uri: avatarUrl(profile.avatar_url) }} style={styles.meAvatar} />
@@ -570,7 +570,7 @@ export default function DriverApp({ profile, onProfileChanged, onOpenMenu }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.white },
-  pageHead: { backgroundColor: colors.black, paddingHorizontal: 20, paddingBottom: 26 },
+  pageHead: { paddingHorizontal: 20, paddingBottom: 30 },
   pageTitle: { color: colors.white, fontSize: 30, fontWeight: '800', marginTop: 18 },
   pageSub: { color: colors.yellow, fontSize: 15, marginTop: 8, lineHeight: 21 },
   label: { fontSize: 14, fontWeight: '700', color: colors.black, marginTop: 12, marginBottom: 6 },

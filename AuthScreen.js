@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, APP_NAME } from './theme';
-import { Button } from './ui';
+import { colors, radius, APP_NAME, glass } from './theme';
+import { Button, GlassBackground, GlassCard } from './ui';
 import { signIn, signUp } from './api';
 import { pickPhoto, Avatar } from './photos';
 
@@ -62,6 +62,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
   const isSignup = mode === 'signup';
 
   return (
+    <GlassBackground style={{ flex: 1 }}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
       <View style={[styles.hero, { paddingTop: insets.top + (kb ? 16 : 48) }]}>
         {!kb && (
@@ -73,7 +74,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
         <Text style={styles.tagline}>Get there. Your way.</Text>
       </View>
 
-      <View style={[styles.card, { paddingBottom: insets.bottom + 20 }]}>
+      <GlassCard style={[styles.card, { marginBottom: insets.bottom + 12 }]}>
         {needName ? (
           <>
             <Text style={styles.title}>Set up your profile</Text>
@@ -91,7 +92,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
             <TextInput
               style={[styles.input, { marginBottom: 14 }]}
               placeholder="First name"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={glass.darkSub}
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
@@ -116,7 +117,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
               autoComplete="email"
               textContentType={isSignup ? 'username' : 'emailAddress'}
               placeholder="Email"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={glass.darkSub}
               value={email}
               onChangeText={setEmail}
               returnKeyType="next"
@@ -130,12 +131,12 @@ export default function AuthScreen({ needName = false, onSaveName }) {
                 textContentType={isSignup ? 'newPassword' : 'password'}
                 autoComplete={isSignup ? 'password-new' : 'password'}
                 placeholder={isSignup ? 'Password (6+ characters)' : 'Password'}
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={glass.darkSub}
                 value={password}
                 onChangeText={setPassword}
               />
               <Pressable onPress={() => setShowPw((v) => !v)} hitSlop={10} style={styles.eye}>
-                <Ionicons name={showPw ? 'eye-off' : 'eye'} size={22} color={colors.gray} />
+                <Ionicons name={showPw ? 'eye-off' : 'eye'} size={22} color={glass.darkSub} />
               </Pressable>
             </View>
             {error ? <Text style={styles.error}>{error}</Text> : <View style={{ height: 16 }} />}
@@ -168,15 +169,16 @@ export default function AuthScreen({ needName = false, onSaveName }) {
             )}
           </>
         )}
-        {busy ? <ActivityIndicator style={{ marginTop: 12 }} color={colors.black} /> : null}
-      </View>
+        {busy ? <ActivityIndicator style={{ marginTop: 12 }} color={colors.yellow} /> : null}
+      </GlassCard>
     </KeyboardAvoidingView>
+    </GlassBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.black },
-  hero: { flex: 1, paddingHorizontal: 28, paddingBottom: 20, overflow: 'hidden' },
+  wrap: { flex: 1 },
+  hero: { flex: 1, paddingHorizontal: 28, paddingBottom: 20, overflow: 'hidden', justifyContent: 'flex-end' },
   logo: {
     width: 72,
     height: 72,
@@ -185,34 +187,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
+    shadowColor: colors.yellow,
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 0 },
   },
   brand: { color: colors.white, fontSize: 52, fontWeight: '800', letterSpacing: -2 },
   tagline: { color: colors.yellow, fontSize: 20, fontWeight: '700', marginTop: 4, letterSpacing: -0.3 },
-  card: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-  },
-  title: { fontSize: 26, fontWeight: '800', color: colors.black, marginBottom: 16, letterSpacing: -0.5 },
+  card: { marginHorizontal: 12, paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20 },
+  title: { fontSize: 26, fontWeight: '800', color: glass.darkText, marginBottom: 16, letterSpacing: -0.5 },
   input: {
     height: 56,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: glass.darkInput,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: 16,
     fontSize: 17,
-    color: colors.black,
+    color: glass.darkText,
     marginBottom: 10,
   },
   pwRow: { flexDirection: 'row', alignItems: 'center' },
   eye: { position: 'absolute', right: 16 },
-  error: { color: colors.danger, fontSize: 14, marginVertical: 10 },
+  error: { color: '#FF8A80', fontSize: 14, marginVertical: 10 },
   switch: { alignSelf: 'center', paddingVertical: 14 },
-  switchText: { fontSize: 15, color: colors.gray },
-  switchLink: { color: colors.black, fontWeight: '700', textDecorationLine: 'underline' },
+  switchText: { fontSize: 15, color: glass.darkSub },
+  switchLink: { color: glass.darkText, fontWeight: '700', textDecorationLine: 'underline' },
   photoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  photoText: { fontSize: 16, fontWeight: '700', color: colors.black, marginLeft: 14, flex: 1, textDecorationLine: 'underline' },
-  optional: { fontSize: 13, color: colors.muted },
-  forgot: { fontSize: 14, color: colors.gray, paddingBottom: 4 },
+  photoText: { fontSize: 16, fontWeight: '700', color: glass.darkText, marginLeft: 14, flex: 1, textDecorationLine: 'underline' },
+  optional: { fontSize: 13, color: glass.darkSub },
+  forgot: { fontSize: 14, color: glass.darkSub, paddingBottom: 4 },
 });

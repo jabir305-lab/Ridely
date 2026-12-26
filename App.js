@@ -11,6 +11,7 @@ import AuthScreen from './AuthScreen';
 import RiderApp from './RiderApp';
 import DriverApp from './DriverApp';
 import MenuScreen from './MenuScreen';
+import { GlassBackground } from './ui';
 
 export default function App() {
   return (
@@ -22,7 +23,7 @@ export default function App() {
 
 function Message({ title, text, action, onAction }) {
   return (
-    <View style={styles.center}>
+    <GlassBackground style={styles.center}>
       <StatusBar style="light" />
       <Text style={styles.brand}>{APP_NAME}</Text>
       {title ? <Text style={styles.title}>{title}</Text> : <ActivityIndicator color={colors.yellow} style={{ marginTop: 20 }} />}
@@ -32,7 +33,7 @@ function Message({ title, text, action, onAction }) {
           <Text style={styles.actionText}>{action}</Text>
         </Pressable>
       ) : null}
-    </View>
+    </GlassBackground>
   );
 }
 
@@ -152,10 +153,10 @@ function Root() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center', padding: 30 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   brand: { color: colors.white, fontSize: 40, fontWeight: '800', letterSpacing: -1 },
   title: { color: colors.yellow, fontSize: 20, fontWeight: '700', marginTop: 18, textAlign: 'center' },
   text: { color: colors.muted, fontSize: 15, marginTop: 8, textAlign: 'center' },
-  action: { marginTop: 22, backgroundColor: colors.yellow, borderRadius: 14, paddingHorizontal: 26, paddingVertical: 14 },
+  action: { marginTop: 22, backgroundColor: colors.yellow, borderRadius: 999, paddingHorizontal: 28, paddingVertical: 15 },
   actionText: { color: colors.black, fontWeight: '800', fontSize: 16 },
 });
