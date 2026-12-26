@@ -19,7 +19,7 @@
       "package": "com.jabirahmed.ridely",
       "adaptiveIcon": {
         "foregroundImage": "./adaptive-icon.png",
-        "backgroundColor": "#FFD100"
+        "backgroundColor": "#0A0A0B"
       },
       "permissions": [
         "ACCESS_FINE_LOCATION",
@@ -31,7 +31,7 @@
         "expo-splash-screen",
         {
           "image": "./splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#000000"
         }
