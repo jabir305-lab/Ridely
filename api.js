@@ -80,12 +80,16 @@ export async function searchPlaces(query) {
 }
 
 // ---------- sign-in ----------
-export async function sendCode(email) {
-  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
+export async function signUp(email, password) {
+  const data = check(await supabase.auth.signUp({ email: email.trim().toLowerCase(), password }));
+  if (!data.session) {
+    throw new Error('Account created, but email confirmation is turned on in Supabase. Turn it off, then sign in.');
+  }
+  return data;
 }
 
-export async function verifyCode(email, code) {
-  return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' }));
+export async function signIn(email, password) {
+  return check(await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
 }
 
 export async function signOut() {
