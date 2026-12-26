@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { colors, radius } from './theme';
 import DriverApplication from './DriverApplication';
+import { Avatar } from './photos';
 import { Button, CircleButton, Sheet } from './ui';
 import {
   DEFAULT_LOCATION,
@@ -34,6 +35,7 @@ import {
   getProfile,
   updateMyProfile,
   avatarUrl,
+  hasDriverApplication,
   openRequests,
   acceptRide,
   driverUpdateRide,
@@ -429,6 +431,9 @@ function DriverHome({ profile, onOpenMenu }) {
       {/* ---- On a trip ---- */}
       {ride && ride.status !== 'completed' && (
         <Sheet>
+          <View style={styles.riderRow}>
+            <Avatar path={rider && rider.avatar_url} name={riderName} size={52} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.tripTitle}>
             {ride.status === 'accepted'
               ? `Pick up ${riderName}`
@@ -441,6 +446,8 @@ function DriverHome({ profile, onOpenMenu }) {
               ? `${ride.dest_label || 'Destination'}${pos ? ` · about ${etaMinutes(pos, destOf(ride))} min` : ''}`
               : `${ride.pickup_label || 'Pickup pin'}${pos && ride.status === 'accepted' ? ` · about ${etaMinutes(pos, pickupOf(ride))} min` : ''}`}
           </Text>
+            </View>
+          </View>
           <View style={styles.payBox}>
             <Text style={styles.payLabel}>You earn</Text>
             <Text style={styles.payValue}>{formatPrice(ride.driver_pay)}</Text>
@@ -498,12 +505,39 @@ function DriverHome({ profile, onOpenMenu }) {
 }
 
 export default function DriverApp({ profile, onProfileChanged, onOpenMenu }) {
+  // Anyone marked "in review" without a full application fills one in first
+  const [hasApp, setHasApp] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    if (profile.driver_status === 'none') {
+      setHasApp(false);
+      return;
+    }
+    hasDriverApplication(profile.id)
+      .then((v) => alive && setHasApp(v))
+      .catch(() => alive && setHasApp(true));
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, profile.driver_status]);
+
   const refresh = async () => {
     const p = await getProfile(profile.id);
     if (p) onProfileChanged(p);
+    setHasApp(true);
     return p;
   };
-  if (profile.driver_status === 'none') return <DriverApplication profile={profile} onDone={refresh} onOpenMenu={onOpenMenu} />;
+
+  if (hasApp === null) {
+    return (
+      <View style={[styles.page, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator color={colors.black} />
+      </View>
+    );
+  }
+  if (profile.driver_status === 'none' || (profile.driver_status === 'pending' && !hasApp)) {
+    return <DriverApplication profile={profile} onDone={refresh} onOpenMenu={onOpenMenu} />;
+  }
   if (profile.driver_status !== 'approved') return <DriverPending profile={profile} onRefresh={refresh} onOpenMenu={onOpenMenu} />;
   return <DriverHome profile={profile} onOpenMenu={onOpenMenu} />;
 }
@@ -523,6 +557,7 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   fine: { fontSize: 13, color: colors.gray, marginVertical: 14, lineHeight: 18 },
+  riderRow: { flexDirection: 'row', alignItems: 'center' },
   meAvatar: { width: 96, height: 96, borderRadius: 48, alignSelf: 'center', marginBottom: 16 },
   carCard: {
     flexDirection: 'row',

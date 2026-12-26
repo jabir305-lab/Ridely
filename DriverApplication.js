@@ -11,7 +11,6 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from './theme';
 import { Button } from './ui';
 import { uploadImage, submitDriverApplication } from './api';
+import { pickPhoto } from './photos';
 
 // "MM/DD/YYYY" as the person types
 function formatDateInput(t) {
@@ -46,44 +46,6 @@ function ageOn(isoDob) {
   let age = now.getFullYear() - y;
   if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
   return age;
-}
-
-async function pickPhoto({ square = false, selfie = false } = {}) {
-  return new Promise((resolve) => {
-    const launch = async (fromCamera) => {
-      try {
-        const perm = fromCamera
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!perm.granted) {
-          Alert.alert(
-            fromCamera ? 'Camera access needed' : 'Photo access needed',
-            'Turn it on for Ridely in Settings to add this photo.'
-          );
-          return resolve(null);
-        }
-        const opts = {
-          mediaTypes: ['images'],
-          quality: 0.6,
-          base64: true,
-          allowsEditing: square,
-          aspect: square ? [1, 1] : undefined,
-          cameraType: selfie ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
-        };
-        const res = fromCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-        if (res.canceled || !res.assets || !res.assets[0] || !res.assets[0].base64) return resolve(null);
-        resolve({ uri: res.assets[0].uri, base64: res.assets[0].base64 });
-      } catch (e) {
-        Alert.alert('Could not add photo', e.message);
-        resolve(null);
-      }
-    };
-    Alert.alert('Add a photo', '', [
-      { text: 'Take photo', onPress: () => setTimeout(() => launch(true), 450) },
-      { text: 'Choose from library', onPress: () => setTimeout(() => launch(false), 450) },
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
-    ]);
-  });
 }
 
 function Field({ label, hint, ...props }) {

@@ -146,3 +146,23 @@ grant execute on function public.get_driver_card(uuid) to authenticated;
 
 -- The old short form can no longer be used to apply
 revoke execute on function public.apply_to_drive(text, text, text) from public, anon, authenticated;
+
+-- Anyone can set their own profile photo. If an approved driver changes it,
+-- they go back to review so the photo always matches the person driving.
+create or replace function public.set_my_photo(p_path text) returns text
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); st text;
+begin
+  if uid is null then raise exception 'Please sign in first'; end if;
+  if p_path is null or left(p_path, length(uid::text) + 1) <> uid::text || '/' then
+    raise exception 'Please choose the photo again';
+  end if;
+  update public.profiles
+     set avatar_url = p_path,
+         driver_status = case when driver_status = 'approved' then 'pending' else driver_status end
+   where id = uid
+  returning driver_status into st;
+  return st;
+end $$;
+revoke execute on function public.set_my_photo(text) from public, anon;
+grant execute on function public.set_my_photo(text) to authenticated;

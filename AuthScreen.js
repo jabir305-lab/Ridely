@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, APP_NAME } from './theme';
 import { Button } from './ui';
 import { signIn, signUp } from './api';
+import { pickPhoto, Avatar } from './photos';
 
 // mode: 'signin' | 'signup'. If the person has no name yet, App shows
 // this screen with needName and onSaveName.
@@ -26,6 +27,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [name, setName] = useState('');
+  const [photo, setPhoto] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [kb, setKb] = useState(false);
@@ -74,7 +76,18 @@ export default function AuthScreen({ needName = false, onSaveName }) {
       <View style={[styles.card, { paddingBottom: insets.bottom + 20 }]}>
         {needName ? (
           <>
-            <Text style={styles.title}>What should we call you?</Text>
+            <Text style={styles.title}>Set up your profile</Text>
+            <Pressable
+              onPress={async () => {
+                const p = await pickPhoto({ square: true, selfie: true });
+                if (p) setPhoto(p);
+              }}
+              style={styles.photoRow}
+            >
+              <Avatar uri={photo && photo.uri} name={name || '+'} size={64} />
+              <Text style={styles.photoText}>{photo ? 'Change photo' : 'Add a profile photo'}</Text>
+              <Text style={styles.optional}>Optional</Text>
+            </Pressable>
             <TextInput
               style={[styles.input, { marginBottom: 14 }]}
               placeholder="First name"
@@ -89,7 +102,7 @@ export default function AuthScreen({ needName = false, onSaveName }) {
             <Button
               title={busy ? 'Saving…' : 'Get started'}
               disabled={name.trim().length < 2 || busy}
-              onPress={() => run(() => onSaveName(name.trim()))}
+              onPress={() => run(() => onSaveName(name.trim(), photo))}
             />
           </>
         ) : (
@@ -198,5 +211,8 @@ const styles = StyleSheet.create({
   switch: { alignSelf: 'center', paddingVertical: 14 },
   switchText: { fontSize: 15, color: colors.gray },
   switchLink: { color: colors.black, fontWeight: '700', textDecorationLine: 'underline' },
+  photoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  photoText: { fontSize: 16, fontWeight: '700', color: colors.black, marginLeft: 14, flex: 1, textDecorationLine: 'underline' },
+  optional: { fontSize: 13, color: colors.muted },
   forgot: { fontSize: 14, color: colors.gray, paddingBottom: 4 },
 });

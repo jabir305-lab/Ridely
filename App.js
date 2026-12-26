@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors, APP_NAME } from './theme';
 import { isConfigured } from './config';
 import { supabase } from './supabase';
-import { getProfile, updateMyProfile, signOut, deleteMyAccount } from './api';
+import { getProfile, updateMyProfile, signOut, deleteMyAccount, setMyPhoto } from './api';
 import AuthScreen from './AuthScreen';
 import RiderApp from './RiderApp';
 import DriverApp from './DriverApp';
@@ -93,8 +93,16 @@ function Root() {
     return (
       <AuthScreen
         needName
-        onSaveName={async (name) => {
-          const p = await updateMyProfile(profile.id, { name });
+        onSaveName={async (name, photo) => {
+          await updateMyProfile(profile.id, { name });
+          if (photo) {
+            try {
+              await setMyPhoto(profile.id, photo.base64);
+            } catch (e) {
+              Alert.alert('Photo not saved', 'You can add it later from the menu. ' + e.message);
+            }
+          }
+          const p = await getProfile(profile.id);
           setProfile(p || { ...profile, name });
         }}
       />
@@ -116,6 +124,7 @@ function Root() {
             profile={profile}
             email={session.user.email}
             mode={mode}
+            onProfileChanged={setProfile}
             onClose={() => setMenuOpen(false)}
             onSwitchMode={async () => {
               setMenuOpen(false);

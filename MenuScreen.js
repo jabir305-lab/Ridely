@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Alert, Linking, Activity
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, APP_NAME } from './theme';
-import { formatPrice, myTrips, typeInfo } from './api';
+import { formatPrice, myTrips, typeInfo, setMyPhoto, getProfile } from './api';
+import { pickPhoto, Avatar } from './photos';
 
 function Item({ icon, label, onPress, danger, highlight }) {
   return (
@@ -18,10 +19,40 @@ function Item({ icon, label, onPress, danger, highlight }) {
   );
 }
 
-export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode, onSignOut, onDeleteAccount }) {
+export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode, onSignOut, onDeleteAccount, onProfileChanged }) {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState('menu');
   const [trips, setTrips] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  const changePhoto = async () => {
+    const go = async () => {
+      const p = await pickPhoto({ square: true, selfie: true });
+      if (!p) return;
+      setUploading(true);
+      try {
+        await setMyPhoto(profile.id, p.base64);
+        const fresh = await getProfile(profile.id);
+        if (fresh && onProfileChanged) onProfileChanged(fresh);
+      } catch (e) {
+        Alert.alert('Could not save photo', e.message);
+      } finally {
+        setUploading(false);
+      }
+    };
+    if (profile.driver_status === 'approved') {
+      Alert.alert(
+        'Change your photo?',
+        "Because you drive with Ridely, we'll review your new photo before you can go online again.",
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Continue', onPress: go },
+        ]
+      );
+    } else {
+      go();
+    }
+  };
 
   useEffect(() => {
     if (page !== 'trips') return;
@@ -41,9 +72,16 @@ export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode
           <Ionicons name="close" size={28} color={colors.white} />
         </Pressable>
         <View style={styles.profileRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(profile.name || '?')[0].toUpperCase()}</Text>
-          </View>
+          <Pressable onPress={changePhoto} style={{ marginRight: 14 }}>
+            <Avatar path={profile.avatar_url} name={profile.name} size={62} dark={false} />
+            <View style={styles.camBadge}>
+              {uploading ? (
+                <ActivityIndicator size="small" color={colors.black} />
+              ) : (
+                <Ionicons name="camera" size={13} color={colors.black} />
+              )}
+            </View>
+          </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>{profile.name}</Text>
             <Text style={styles.email} numberOfLines={1}>
@@ -173,6 +211,19 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.black, paddingHorizontal: 20, paddingBottom: 24 },
   close: { alignSelf: 'flex-end', marginBottom: 10 },
   profileRow: { flexDirection: 'row', alignItems: 'center' },
+  camBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.black,
+  },
   avatar: {
     width: 62,
     height: 62,

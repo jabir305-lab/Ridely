@@ -143,6 +143,16 @@ export function avatarUrl(path) {
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
 
+export async function setMyPhoto(profileId, base64) {
+  const path = await uploadImage('avatars', `${profileId}/avatar-${Date.now()}.jpg`, base64);
+  return check(await supabase.rpc('set_my_photo', { p_path: path }));
+}
+
+export async function hasDriverApplication(profileId) {
+  const rows = check(await supabase.from('driver_applications').select('id').eq('id', profileId).limit(1));
+  return !!(rows && rows.length);
+}
+
 export async function submitDriverApplication(a) {
   check(
     await supabase.rpc('submit_driver_application', {
