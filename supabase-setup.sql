@@ -266,3 +266,21 @@ create policy "see my rides and open requests" on public.rides for select to aut
 );
 revoke update, delete on public.rides from anon, authenticated;
 revoke all on public.app_settings from anon;
+
+-- only signed-in people can call Ridely's functions
+revoke execute on function public.get_quotes(float8, float8, float8, float8),
+  public.apply_to_drive(text, text, text), public.accept_ride(uuid),
+  public.driver_update_ride(uuid, text), public.cancel_ride(uuid),
+  public.rate_ride(uuid, int, numeric), public.get_driver_card(uuid),
+  public.delete_my_account() from public, anon;
+grant execute on function public.get_quotes(float8, float8, float8, float8),
+  public.apply_to_drive(text, text, text), public.accept_ride(uuid),
+  public.driver_update_ride(uuid, text), public.cancel_ride(uuid),
+  public.rate_ride(uuid, int, numeric), public.get_driver_card(uuid),
+  public.delete_my_account() to authenticated;
+
+-- tidy-ups from Supabase's security check
+alter function public.trip_estimate(float8, float8, float8, float8) set search_path = public;
+alter function public.price_trip(text, numeric, int) set search_path = public;
+alter function public.get_quotes(float8, float8, float8, float8) set search_path = public;
+revoke execute on function public.handle_new_user(), public.rides_before_insert() from public, anon, authenticated;
