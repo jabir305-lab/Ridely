@@ -37,6 +37,20 @@ workflows:
         script: CI=1 npx expo prebuild --platform ios --clean --no-install
       - name: Install CocoaPods
         script: cd ios && pod install
+      - name: Raise old iOS minimums in add-ons
+        script: |
+          ruby -e '
+            require "xcodeproj"
+            p = Xcodeproj::Project.open("ios/Pods/Pods.xcodeproj")
+            fix = lambda { |c|
+              v = c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"]
+              c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.1" if v.nil? || v.to_f < 15.1
+            }
+            p.build_configurations.each(&fix)
+            p.targets.each { |t| t.build_configurations.each(&fix) }
+            p.save
+            puts "iOS minimum set to 15.1 or higher for all add-ons"
+          '
       - name: Apply signing profiles
         script: xcode-project use-profiles
       - name: Set build number
