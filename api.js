@@ -105,8 +105,65 @@ export async function updateMyProfile(id, fields) {
   return check(await supabase.from('profiles').update(fields).eq('id', id).select().maybeSingle());
 }
 
-export async function applyToDrive(make, color, plate) {
-  check(await supabase.rpc('apply_to_drive', { p_make: make, p_color: color, p_plate: plate }));
+// ---------- photos ----------
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const LOOKUP = new Int16Array(256).fill(-1);
+for (let i = 0; i < B64.length; i++) LOOKUP[B64.charCodeAt(i)] = i;
+
+export function base64ToBytes(b64) {
+  let n = 0;
+  const clean = new Uint8Array(b64.length);
+  for (let i = 0; i < b64.length; i++) {
+    const v = LOOKUP[b64.charCodeAt(i) & 255];
+    if (v >= 0) clean[n++] = v;
+  }
+  const out = new Uint8Array(Math.floor((n * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < n; i += 4) {
+    const a = clean[i];
+    const b = i + 1 < n ? clean[i + 1] : 0;
+    const c = i + 2 < n ? clean[i + 2] : 0;
+    const d = i + 3 < n ? clean[i + 3] : 0;
+    const triple = (a << 18) | (b << 12) | (c << 6) | d;
+    if (o < out.length) out[o++] = (triple >> 16) & 255;
+    if (o < out.length) out[o++] = (triple >> 8) & 255;
+    if (o < out.length) out[o++] = triple & 255;
+  }
+  return out;
+}
+
+export async function uploadImage(bucket, path, base64) {
+  const bytes = base64ToBytes(base64);
+  check(await supabase.storage.from(bucket).upload(path, bytes.buffer, { contentType: 'image/jpeg', upsert: true }));
+  return path;
+}
+
+export function avatarUrl(path) {
+  if (!path) return null;
+  return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
+
+export async function submitDriverApplication(a) {
+  check(
+    await supabase.rpc('submit_driver_application', {
+      p_legal_name: a.legalName,
+      p_phone: a.phone,
+      p_dob: a.dob,
+      p_license_number: a.licenseNumber,
+      p_license_state: a.licenseState,
+      p_license_expiry: a.licenseExpiry,
+      p_vehicle_year: a.vehicleYear,
+      p_make: a.make,
+      p_color: a.color,
+      p_plate: a.plate,
+      p_avatar_path: a.avatarPath,
+      p_license_front: a.licenseFrontPath,
+      p_license_back: a.licenseBackPath,
+      p_registration: a.registrationPath,
+      p_insurance: a.insurancePath,
+      p_consent: a.consent,
+    })
+  );
 }
 
 export async function deleteMyAccount() {
@@ -144,6 +201,8 @@ export async function getDriverCard(driverId) {
     plate: c.plate || '',
     rating: Number(c.rating || 5),
     trips: Number(c.trips || 0),
+    photo: avatarUrl(c.avatar_url),
+    year: c.vehicle_year || null,
   };
 }
 

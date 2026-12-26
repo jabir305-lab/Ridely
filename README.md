@@ -5,8 +5,9 @@
 2. SQL Editor → New query → paste all of `supabase-setup.sql` → Run.
 3. Authentication → Sign In / Providers → Email: turn OFF "Confirm email" (people sign in with email + password). Before launch, add a custom email sender (SMTP) to turn verification and password reset on.
 4. Put the Project URL and anon key in `config.js`.
-5. Approve drivers in Table Editor → profiles: set `driver_status` to `approved` (and `vehicle_class` to `xl` or `black` for those cars).
-6. Change Ridely's cut or driver minimums any time in Table Editor → app_settings.
+5. Also run `supabase-drivers.sql` (driver applications, license and document photos).
+6. Review applications in Table Editor → driver_applications and Storage → driver-docs. Approve drivers in Table Editor → profiles: set `driver_status` to `approved` (and `vehicle_class` to `xl` or `black` for those cars).
+7. Change Ridely's cut or driver minimums any time in Table Editor → app_settings.
 
 
 A rider app in white, black and yellow, built with Expo (React Native).

@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   Linking,
+  Image,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, radius } from './theme';
+import DriverApplication from './DriverApplication';
 import { Button, CircleButton, Sheet } from './ui';
 import {
   DEFAULT_LOCATION,
@@ -31,7 +33,7 @@ import {
   destOf,
   getProfile,
   updateMyProfile,
-  applyToDrive,
+  avatarUrl,
   openRequests,
   acceptRide,
   driverUpdateRide,
@@ -51,51 +53,6 @@ function startOfToday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d.getTime();
-}
-
-// ---------- Sign up to drive ----------
-function DriverSignup({ profile, onDone, onOpenMenu }) {
-  const insets = useSafeAreaInsets();
-  const [make, setMake] = useState(profile.car_make || '');
-  const [color, setColor] = useState(profile.car_color || '');
-  const [plate, setPlate] = useState(profile.plate || '');
-  const [busy, setBusy] = useState(false);
-  const ok = make.trim().length > 2 && color.trim().length > 2 && plate.trim().length > 2;
-
-  const submit = async () => {
-    setBusy(true);
-    try {
-      await applyToDrive(make.trim(), color.trim(), plate.trim());
-      await onDone();
-    } catch (e) {
-      Alert.alert('Could not submit', e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.page}>
-      <StatusBar style="light" />
-      <View style={[styles.pageHead, { paddingTop: insets.top + 10 }]}>
-        <Pressable onPress={onOpenMenu} hitSlop={12}>
-          <Ionicons name="menu" size={28} color={colors.white} />
-        </Pressable>
-        <Text style={styles.pageTitle}>Drive with Ridely</Text>
-        <Text style={styles.pageSub}>Keep 85% of every fare, plus 100% of tips. You'll see exactly what you earn before you accept.</Text>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Car make and model</Text>
-        <TextInput style={styles.input} placeholder="Toyota Camry" placeholderTextColor={colors.muted} value={make} onChangeText={setMake} autoCapitalize="words" />
-        <Text style={styles.label}>Car color</Text>
-        <TextInput style={styles.input} placeholder="Black" placeholderTextColor={colors.muted} value={color} onChangeText={setColor} autoCapitalize="words" />
-        <Text style={styles.label}>License plate</Text>
-        <TextInput style={styles.input} placeholder="ABC1234" placeholderTextColor={colors.muted} value={plate} onChangeText={setPlate} autoCapitalize="characters" autoCorrect={false} />
-        <Text style={styles.fine}>Ridely reviews every driver before they can take rides.</Text>
-        <Button title={busy ? 'Submitting…' : 'Submit for review'} disabled={!ok || busy} onPress={submit} />
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
 }
 
 // ---------- Waiting for approval ----------
@@ -118,10 +75,14 @@ function DriverPending({ profile, onRefresh, onOpenMenu }) {
         </Text>
       </View>
       <View style={{ padding: 20 }}>
+        {profile.avatar_url ? (
+          <Image source={{ uri: avatarUrl(profile.avatar_url) }} style={styles.meAvatar} />
+        ) : null}
         <View style={styles.carCard}>
           <Ionicons name="car-sport" size={30} color={colors.black} />
           <View style={{ marginLeft: 14, flex: 1 }}>
             <Text style={styles.carTitle}>
+              {profile.vehicle_year ? `${profile.vehicle_year} ` : ''}
               {profile.car_color} {profile.car_make}
             </Text>
             <Text style={styles.carPlate}>{profile.plate}</Text>
@@ -542,7 +503,7 @@ export default function DriverApp({ profile, onProfileChanged, onOpenMenu }) {
     if (p) onProfileChanged(p);
     return p;
   };
-  if (profile.driver_status === 'none') return <DriverSignup profile={profile} onDone={refresh} onOpenMenu={onOpenMenu} />;
+  if (profile.driver_status === 'none') return <DriverApplication profile={profile} onDone={refresh} onOpenMenu={onOpenMenu} />;
   if (profile.driver_status !== 'approved') return <DriverPending profile={profile} onRefresh={refresh} onOpenMenu={onOpenMenu} />;
   return <DriverHome profile={profile} onOpenMenu={onOpenMenu} />;
 }
@@ -562,6 +523,7 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   fine: { fontSize: 13, color: colors.gray, marginVertical: 14, lineHeight: 18 },
+  meAvatar: { width: 96, height: 96, borderRadius: 48, alignSelf: 'center', marginBottom: 16 },
   carCard: {
     flexDirection: 'row',
     alignItems: 'center',

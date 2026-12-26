@@ -21,7 +21,10 @@
         "foregroundImage": "./adaptive-icon.png",
         "backgroundColor": "#FFD100"
       },
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "plugins": [
       [
@@ -37,6 +40,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Ridely uses your location to set your pickup spot and show drivers near you."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ridely uses your photos so drivers can add their profile picture, license, registration and insurance.",
+          "cameraPermission": "Ridely uses the camera so drivers can take their profile picture and photos of their documents."
         }
       ]
     ]

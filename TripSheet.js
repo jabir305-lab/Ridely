@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, Share, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Share, Linking, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, APP_NAME } from './theme';
 import { Sheet } from './ui';
@@ -72,9 +72,13 @@ export default function TripSheet({ phase, driver, minutesLeft, progress = 0, de
       ) : null}
 
       <View style={styles.driverRow}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
-        </View>
+        {driver.photo ? (
+          <Image source={{ uri: driver.photo }} style={styles.avatar} />
+        ) : (
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials}</Text>
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text style={styles.driverName}>{driver.name}</Text>
           <View style={styles.ratingRow}>
@@ -83,7 +87,7 @@ export default function TripSheet({ phase, driver, minutesLeft, progress = 0, de
             <Text style={styles.trips}> · {Number(driver.trips || 0)} trips</Text>
           </View>
           <Text style={styles.car}>
-            {driver.color} {driver.car}
+            {driver.year ? `${driver.year} ` : ''}{driver.color} {driver.car}
           </Text>
         </View>
         <Ionicons name="car-sport" size={40} color={colors.black} />
