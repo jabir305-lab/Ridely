@@ -17,8 +17,8 @@ function Action({ icon, label, onPress, danger }) {
 
 export default function TripSheet({ phase, driver, minutesLeft, progress = 0, destTitle, onCancel }) {
   const mins = Math.max(1, minutesLeft);
-  const first = driver.name.split(' ')[0];
-  const initials = driver.name
+  const first = (driver.name || 'Your driver').split(' ')[0];
+  const initials = (driver.name || 'D')
     .split(' ')
     .map((p) => p[0])
     .join('')
@@ -34,7 +34,7 @@ export default function TripSheet({ phase, driver, minutesLeft, progress = 0, de
     phase === 'enroute'
       ? 'Meet your driver at the pickup spot'
       : phase === 'arrived'
-      ? `Look for the ${driver.color.toLowerCase()} ${driver.car}`
+      ? `Look for the ${(driver.color || '').toLowerCase()} ${driver.car}`.replace('  ', ' ')
       : `Arriving in about ${mins} min`;
 
   const share = () =>
@@ -79,8 +79,8 @@ export default function TripSheet({ phase, driver, minutesLeft, progress = 0, de
           <Text style={styles.driverName}>{driver.name}</Text>
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={13} color={colors.yellowDark} />
-            <Text style={styles.rating}>{driver.rating.toFixed(2)}</Text>
-            <Text style={styles.trips}> · {driver.trips.toLocaleString()} trips</Text>
+            <Text style={styles.rating}>{Number(driver.rating || 5).toFixed(2)}</Text>
+            <Text style={styles.trips}> · {Number(driver.trips || 0)} trips</Text>
           </View>
           <Text style={styles.car}>
             {driver.color} {driver.car}
@@ -90,11 +90,11 @@ export default function TripSheet({ phase, driver, minutesLeft, progress = 0, de
       </View>
 
       <View style={styles.actions}>
-        <Action icon="call" label="Call" onPress={() => Alert.alert('Call driver', `Calling ${first} (demo).`)} />
+        <Action icon="call" label="Call" onPress={() => Alert.alert('Call driver', 'In-app calling is coming soon. For now, meet your driver at the pickup spot.')} />
         <Action
           icon="chatbubble-ellipses"
           label="Message"
-          onPress={() => Alert.alert('Message driver', `Messaging ${first} (demo).`)}
+          onPress={() => Alert.alert('Message driver', 'In-app messaging is coming soon.')}
         />
         <Action icon="share-outline" label="Share trip" onPress={share} />
         {phase === 'ontrip' ? (

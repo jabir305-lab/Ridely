@@ -1,25 +1,38 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert, Linking } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, ScrollView, Alert, Linking, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, APP_NAME } from './theme';
-import { formatPrice } from './api';
+import { formatPrice, myTrips, typeInfo } from './api';
 
-function Item({ icon, label, onPress, danger }) {
+function Item({ icon, label, onPress, danger, highlight }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.surface }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.item, highlight && styles.itemHi, pressed && { opacity: 0.7 }]}
+    >
       <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.black} />
       <Text style={[styles.itemText, danger && { color: colors.danger }]}>{label}</Text>
-      {!danger && <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+      {!danger && <Ionicons name="chevron-forward" size={18} color={highlight ? colors.black : colors.muted} />}
     </Pressable>
   );
 }
 
-export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAccount }) {
+export default function MenuScreen({ profile, email, mode, onClose, onSwitchMode, onSignOut, onDeleteAccount }) {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState('menu');
+  const [trips, setTrips] = useState(null);
+
+  useEffect(() => {
+    if (page !== 'trips') return;
+    setTrips(null);
+    myTrips(profile.id)
+      .then(setTrips)
+      .catch(() => setTrips([]));
+  }, [page]);
 
   const titles = { trips: 'Your trips', payment: 'Payment', help: 'Help & safety' };
+  const isDriverMode = mode === 'driver';
 
   const header =
     page === 'menu' ? (
@@ -29,14 +42,13 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
         </Pressable>
         <View style={styles.profileRow}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{user.name[0].toUpperCase()}</Text>
+            <Text style={styles.avatarText}>{(profile.name || '?')[0].toUpperCase()}</Text>
           </View>
-          <View>
-            <Text style={styles.name}>{user.name}</Text>
-            <View style={styles.ratingRow}>
-              <Ionicons name="star" size={13} color={colors.yellow} />
-              <Text style={styles.rating}>5.00 · {user.phone}</Text>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>{profile.name}</Text>
+            <Text style={styles.email} numberOfLines={1}>
+              {email}
+            </Text>
           </View>
         </View>
       </View>
@@ -56,10 +68,16 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
         {page === 'menu' && (
           <>
+            <Item
+              icon={isDriverMode ? 'person-outline' : 'car-sport-outline'}
+              label={isDriverMode ? 'Switch to riding' : 'Drive with Ridely'}
+              onPress={onSwitchMode}
+              highlight
+            />
             <Item icon="time-outline" label="Your trips" onPress={() => setPage('trips')} />
             <Item icon="card-outline" label="Payment" onPress={() => setPage('payment')} />
             <Item icon="shield-checkmark-outline" label="Help & safety" onPress={() => setPage('help')} />
-            <View style={styles.divider} />
+            <View style={styles.div} />
             <Item
               icon="log-out-outline"
               label="Sign out"
@@ -75,7 +93,7 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
               label="Delete account"
               danger
               onPress={() =>
-                Alert.alert('Delete account?', 'This permanently removes your account and trip history.', [
+                Alert.alert('Delete account?', 'This permanently deletes your account. Trip records stay without your name.', [
                   { text: 'Cancel', style: 'cancel' },
                   { text: 'Delete', style: 'destructive', onPress: onDeleteAccount },
                 ])
@@ -86,47 +104,52 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
         )}
 
         {page === 'trips' &&
-          (trips.length === 0 ? (
+          (trips === null ? (
+            <ActivityIndicator color={colors.black} style={{ marginTop: 40 }} />
+          ) : trips.length === 0 ? (
             <View style={styles.emptyBox}>
               <Ionicons name="car-sport-outline" size={48} color={colors.muted} />
               <Text style={styles.empty}>No trips yet. Your rides will show up here.</Text>
             </View>
           ) : (
-            trips.map((t) => (
-              <View key={t.id} style={styles.trip}>
-                <View style={styles.tripIcon}>
-                  <Ionicons name="car" size={20} color={colors.black} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.tripTitle} numberOfLines={1}>
-                    {t.dest.title}
+            trips.map((t) => {
+              const drove = t.driver_id === profile.id;
+              const done = t.status === 'completed';
+              const amount = drove ? Number(t.driver_pay) + Number(t.tip || 0) : Number(t.fare) + Number(t.tip || 0);
+              return (
+                <View key={t.id} style={styles.trip}>
+                  <View style={[styles.tripIcon, !done && { backgroundColor: colors.surface }]}>
+                    <Ionicons name={drove ? 'cash-outline' : 'car'} size={20} color={colors.black} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.tripTitle} numberOfLines={1}>
+                      {t.dest_label || 'Trip'}
+                    </Text>
+                    <Text style={styles.tripSub} numberOfLines={1}>
+                      {new Date(t.created_at).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}{' '}
+                      · {typeInfo(t.ride_type).name} · {done ? (drove ? 'You drove' : 'Completed') : 'Cancelled'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.tripFare, !done && { color: colors.muted }]}>
+                    {done ? formatPrice(amount) : '—'}
                   </Text>
-                  <Text style={styles.tripSub}>
-                    {new Date(t.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ·{' '}
-                    {t.typeName} · {t.driverName}
-                  </Text>
                 </View>
-                <Text style={styles.tripFare}>{formatPrice(t.total)}</Text>
-              </View>
-            ))
+              );
+            })
           ))}
 
         {page === 'payment' && (
           <View style={{ padding: 20 }}>
             <View style={styles.card}>
               <Ionicons name="card" size={26} color={colors.yellow} />
-              <Text style={styles.cardNum}>•••• •••• •••• 4242</Text>
-              <Text style={styles.cardLabel}>Default · Demo card</Text>
+              <Text style={styles.cardTitle}>Card payments coming soon</Text>
+              <Text style={styles.cardLabel}>Secure payments through Stripe</Text>
             </View>
-            <Pressable
-              style={styles.addPay}
-              onPress={() =>
-                Alert.alert('Add payment', 'Connect Stripe to add real cards and Apple Pay. See the README for setup.')
-              }
-            >
-              <Ionicons name="add-circle" size={22} color={colors.black} />
-              <Text style={styles.addPayText}>Add payment method</Text>
-            </Pressable>
           </View>
         )}
 
@@ -136,12 +159,7 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
             <Item
               icon="help-circle-outline"
               label="Report an issue with a trip"
-              onPress={() => Alert.alert('Support', 'Add your support email or help desk link here.')}
-            />
-            <Item
-              icon="document-text-outline"
-              label="Privacy policy"
-              onPress={() => Alert.alert('Privacy policy', 'Add your privacy policy URL here (required by Apple).')}
+              onPress={() => Alert.alert('Support', 'Support contact coming soon.')}
             />
           </>
         )}
@@ -151,7 +169,7 @@ export default function MenuScreen({ user, trips, onClose, onSignOut, onDeleteAc
 }
 
 const styles = StyleSheet.create({
-  wrap: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.white },
+  wrap: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.white, zIndex: 20 },
   hero: { backgroundColor: colors.black, paddingHorizontal: 20, paddingBottom: 24 },
   close: { alignSelf: 'flex-end', marginBottom: 10 },
   profileRow: { flexDirection: 'row', alignItems: 'center' },
@@ -166,8 +184,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 26, fontWeight: '800', color: colors.black },
   name: { fontSize: 24, fontWeight: '800', color: colors.white },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  rating: { color: colors.white, marginLeft: 5, fontSize: 14 },
+  email: { color: colors.muted, marginTop: 3, fontSize: 14 },
   subHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,8 +196,9 @@ const styles = StyleSheet.create({
   },
   subTitle: { fontSize: 18, fontWeight: '700', color: colors.black },
   item: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 17 },
+  itemHi: { backgroundColor: colors.yellow },
   itemText: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.black, marginLeft: 16 },
-  divider: { height: 8, backgroundColor: colors.surface, marginVertical: 6 },
+  div: { height: 8, backgroundColor: colors.surface, marginVertical: 6 },
   version: { textAlign: 'center', color: colors.muted, marginTop: 20, fontSize: 13 },
   emptyBox: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 40 },
   empty: { fontSize: 15, color: colors.gray, textAlign: 'center', marginTop: 12 },
@@ -204,9 +222,7 @@ const styles = StyleSheet.create({
   tripTitle: { fontSize: 16, fontWeight: '700', color: colors.black },
   tripSub: { fontSize: 13, color: colors.gray, marginTop: 2 },
   tripFare: { fontSize: 16, fontWeight: '800', color: colors.black, marginLeft: 8 },
-  card: { backgroundColor: colors.black, borderRadius: radius.lg, padding: 22, height: 170, justifyContent: 'space-between' },
-  cardNum: { color: colors.white, fontSize: 20, fontWeight: '700', letterSpacing: 2 },
+  card: { backgroundColor: colors.black, borderRadius: radius.lg, padding: 22, height: 150, justifyContent: 'space-between' },
+  cardTitle: { color: colors.white, fontSize: 19, fontWeight: '700' },
   cardLabel: { color: colors.yellow, fontSize: 14, fontWeight: '600' },
-  addPay: { flexDirection: 'row', alignItems: 'center', paddingVertical: 18 },
-  addPayText: { fontSize: 17, fontWeight: '600', color: colors.black, marginLeft: 12 },
 });

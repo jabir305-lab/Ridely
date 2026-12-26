@@ -1,26 +1,26 @@
-// Ride service layer.
-// Everything here is SIMULATED so the app works end to end today.
-// When you add a real backend (Supabase, Firebase, your own server), replace
-// findDriver / nearbyCars / trip updates with real API + realtime calls.
+// Everything the app asks the Ridely backend (Supabase) to do.
+// Prices are always worked out by the server (see supabase-setup.sql).
 import * as Location from 'expo-location';
+import { supabase } from './supabase';
 
 export const DEFAULT_LOCATION = { latitude: 47.6062, longitude: -122.3321 }; // Seattle
+export const ACTIVE = ['requested', 'accepted', 'arrived', 'ontrip'];
 
 export const RIDE_TYPES = [
-  { id: 'standard', name: 'Ridely', tagline: 'Affordable, everyday rides', icon: 'car', seats: 4, eta: 3, base: 2.5, perMile: 1.55, perMin: 0.32, minFare: 7.5 },
-  { id: 'xl', name: 'Ridely XL', tagline: 'Room for groups up to 6', icon: 'bus', seats: 6, eta: 6, base: 3.75, perMile: 2.3, perMin: 0.45, minFare: 11 },
-  { id: 'black', name: 'Ridely Black', tagline: 'Premium cars, top drivers', icon: 'car-sport', seats: 4, eta: 8, base: 7, perMile: 3.4, perMin: 0.6, minFare: 18 },
+  { id: 'standard', name: 'Ridely', tagline: 'Affordable, everyday rides', icon: 'car', seats: 4 },
+  { id: 'xl', name: 'Ridely XL', tagline: 'Room for groups up to 6', icon: 'bus', seats: 6 },
+  { id: 'black', name: 'Ridely Black', tagline: 'Premium cars, top drivers', icon: 'car-sport', seats: 4 },
 ];
+export const typeInfo = (id) => RIDE_TYPES.find((t) => t.id === id) || RIDE_TYPES[0];
 
-const DRIVERS = [
-  { name: 'Marcus Johnson', rating: 4.94, trips: 3812, car: 'Toyota Camry', color: 'Black', plate: '8KXR412' },
-  { name: 'Aisha Mohamed', rating: 4.97, trips: 2290, car: 'Honda Accord', color: 'White', plate: 'CBF7731' },
-  { name: 'Daniel Kim', rating: 4.91, trips: 5104, car: 'Tesla Model 3', color: 'Gray', plate: 'BTZ9088' },
-  { name: 'Sofia Ramirez', rating: 4.98, trips: 1477, car: 'Hyundai Sonata', color: 'Silver', plate: 'AWD2265' },
-  { name: 'James Carter', rating: 4.89, trips: 6620, car: 'Chevrolet Suburban', color: 'Black', plate: 'DLM5540' },
-];
+function check({ data, error }) {
+  if (error) throw new Error(error.message || 'Something went wrong');
+  return data;
+}
 
+// ---------- helpers ----------
 export function distanceMiles(a, b) {
+  if (!a || !b) return 0;
   const R = 3958.8;
   const toRad = (d) => (d * Math.PI) / 180;
   const dLat = toRad(b.latitude - a.latitude);
@@ -31,27 +31,20 @@ export function distanceMiles(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function tripEstimate(pickup, dest) {
-  const miles = Math.max(0.3, distanceMiles(pickup, dest) * 1.3); // road factor
-  const minutes = Math.max(4, Math.round(miles * 2.4 + 2));
-  return { miles, minutes };
-}
-
-export function priceFor(type, est) {
-  const p = type.base + type.perMile * est.miles + type.perMin * est.minutes;
-  return Math.max(type.minFare, p);
+export function etaMinutes(a, b) {
+  return Math.max(1, Math.round(distanceMiles(a, b) * 1.3 * 2.4 + 1));
 }
 
 export function formatPrice(n) {
-  return '$' + n.toFixed(2);
+  return '$' + Number(n || 0).toFixed(2);
 }
 
-export function randomNearby(center, count, spread = 0.012) {
-  return Array.from({ length: count }, (_, i) => ({
-    id: 'car-' + i + '-' + Math.random().toString(36).slice(2, 7),
-    latitude: center.latitude + (Math.random() - 0.5) * spread * 2,
-    longitude: center.longitude + (Math.random() - 0.5) * spread * 2,
-  }));
+export const pickupOf = (r) => ({ latitude: r.pickup_lat, longitude: r.pickup_lng });
+export const destOf = (r) => ({ latitude: r.dest_lat, longitude: r.dest_lng });
+export const posOf = (p) => (p && p.lat != null ? { latitude: p.lat, longitude: p.lng } : null);
+
+export function buildRoute(a, b) {
+  return [a, { latitude: a.latitude, longitude: b.longitude }, b];
 }
 
 // Real address search using Apple's geocoder on iOS (no API key needed).
@@ -86,40 +79,171 @@ export async function searchPlaces(query) {
   }
 }
 
-export function findDriver() {
-  return new Promise((resolve) => {
-    const d = DRIVERS[Math.floor(Math.random() * DRIVERS.length)];
-    setTimeout(() => resolve({ ...d, id: 'drv-' + Date.now() }), 3500);
+// ---------- sign-in ----------
+export async function sendCode(email) {
+  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
+}
+
+export async function verifyCode(email, code) {
+  return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' }));
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+// ---------- profiles ----------
+export async function getProfile(id) {
+  return check(await supabase.from('profiles').select('*').eq('id', id).maybeSingle());
+}
+
+export async function updateMyProfile(id, fields) {
+  return check(await supabase.from('profiles').update(fields).eq('id', id).select().maybeSingle());
+}
+
+export async function applyToDrive(make, color, plate) {
+  check(await supabase.rpc('apply_to_drive', { p_make: make, p_color: color, p_plate: plate }));
+}
+
+export async function deleteMyAccount() {
+  check(await supabase.rpc('delete_my_account'));
+  await supabase.auth.signOut();
+}
+
+export async function nearbyDrivers(center) {
+  const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const d = 0.08; // about 5 miles
+  const rows = check(
+    await supabase
+      .from('profiles')
+      .select('id, lat, lng')
+      .eq('online', true)
+      .eq('driver_status', 'approved')
+      .gte('location_at', since)
+      .gte('lat', center.latitude - d)
+      .lte('lat', center.latitude + d)
+      .gte('lng', center.longitude - d)
+      .lte('lng', center.longitude + d)
+      .limit(20)
+  );
+  return (rows || []).filter((r) => r.lat != null);
+}
+
+export async function getDriverCard(driverId) {
+  const rows = check(await supabase.rpc('get_driver_card', { p_driver: driverId }));
+  const c = rows && rows[0];
+  if (!c) return null;
+  return {
+    name: c.name || 'Your driver',
+    car: c.car_make || 'Car',
+    color: c.car_color || '',
+    plate: c.plate || '',
+    rating: Number(c.rating || 5),
+    trips: Number(c.trips || 0),
+  };
+}
+
+// ---------- rides ----------
+export async function getQuotes(pickup, dest) {
+  const rows = check(
+    await supabase.rpc('get_quotes', {
+      plat: pickup.latitude,
+      plng: pickup.longitude,
+      dlat: dest.latitude,
+      dlng: dest.longitude,
+    })
+  );
+  const map = {};
+  (rows || []).forEach((r) => {
+    map[r.ride_type] = {
+      fare: Number(r.fare),
+      driverPay: Number(r.driver_pay),
+      fee: Number(r.platform_fee),
+      miles: Number(r.miles),
+      minutes: Number(r.minutes),
+    };
   });
+  return map;
 }
 
-// Simple street-like route (two legs). Swap for a real directions API later.
-export function buildRoute(a, b) {
-  return [a, { latitude: a.latitude, longitude: b.longitude }, b];
+export async function requestRide({ type, pickup, pickupLabel, dest }) {
+  return check(
+    await supabase
+      .from('rides')
+      .insert({
+        ride_type: type,
+        pickup_lat: pickup.latitude,
+        pickup_lng: pickup.longitude,
+        pickup_label: pickupLabel,
+        dest_lat: dest.coords.latitude,
+        dest_lng: dest.coords.longitude,
+        dest_label: dest.title,
+      })
+      .select()
+      .single()
+  );
 }
 
-export function pointAlong(points, t) {
-  const segs = [];
-  let total = 0;
-  for (let i = 0; i < points.length - 1; i++) {
-    const len = Math.hypot(
-      points[i + 1].latitude - points[i].latitude,
-      points[i + 1].longitude - points[i].longitude
-    );
-    segs.push(len);
-    total += len;
-  }
-  if (total === 0) return points[points.length - 1];
-  let target = Math.min(1, Math.max(0, t)) * total;
-  for (let i = 0; i < segs.length; i++) {
-    if (target <= segs[i] || i === segs.length - 1) {
-      const f = segs[i] === 0 ? 1 : Math.min(1, target / segs[i]);
-      return {
-        latitude: points[i].latitude + (points[i + 1].latitude - points[i].latitude) * f,
-        longitude: points[i].longitude + (points[i + 1].longitude - points[i].longitude) * f,
-      };
-    }
-    target -= segs[i];
-  }
-  return points[points.length - 1];
+export async function getRide(id) {
+  return check(await supabase.from('rides').select('*').eq('id', id).maybeSingle());
+}
+
+export async function getMyActiveRide(userId, as = 'rider') {
+  const col = as === 'driver' ? 'driver_id' : 'rider_id';
+  const rows = check(
+    await supabase
+      .from('rides')
+      .select('*')
+      .eq(col, userId)
+      .in('status', ACTIVE)
+      .order('created_at', { ascending: false })
+      .limit(1)
+  );
+  return rows && rows[0] ? rows[0] : null;
+}
+
+export async function cancelRide(id) {
+  check(await supabase.rpc('cancel_ride', { p_ride: id }));
+}
+
+export async function rateRide(id, rating, tip) {
+  check(await supabase.rpc('rate_ride', { p_ride: id, p_rating: rating, p_tip: tip }));
+}
+
+export async function myTrips(userId) {
+  return (
+    check(
+      await supabase
+        .from('rides')
+        .select('*')
+        .or(`rider_id.eq.${userId},driver_id.eq.${userId}`)
+        .in('status', ['completed', 'cancelled'])
+        .order('created_at', { ascending: false })
+        .limit(50)
+    ) || []
+  );
+}
+
+// ---------- driver ----------
+export async function openRequests() {
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  return (
+    check(
+      await supabase
+        .from('rides')
+        .select('*')
+        .eq('status', 'requested')
+        .gte('created_at', since)
+        .order('created_at', { ascending: true })
+        .limit(20)
+    ) || []
+  );
+}
+
+export async function acceptRide(id) {
+  return check(await supabase.rpc('accept_ride', { p_ride: id }));
+}
+
+export async function driverUpdateRide(id, status) {
+  return check(await supabase.rpc('driver_update_ride', { p_ride: id, p_status: status }));
 }

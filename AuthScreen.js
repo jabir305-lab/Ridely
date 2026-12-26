@@ -1,82 +1,137 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Keyboard,
+  ActivityIndicator,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, APP_NAME } from './theme';
 import { Button } from './ui';
+import { sendCode, verifyCode } from './api';
 
-export default function AuthScreen({ onDone }) {
+// Steps: 'email' -> 'code' (signs in). If the person has no name yet,
+// App shows this screen with step 'name' and onSaveName.
+export default function AuthScreen({ needName = false, onSaveName }) {
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState('phone');
-  const [phone, setPhone] = useState('');
+  const [step, setStep] = useState(needName ? 'name' : 'email');
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const digits = phone.replace(/\D/g, '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [kb, setKb] = useState(false);
+
+  useEffect(() => {
+    if (needName) setStep('name');
+  }, [needName]);
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKb(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKb(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const run = async (fn) => {
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(e.message || 'Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
-      <View style={[styles.hero, { paddingTop: insets.top + 48 }]}>
-        <View style={styles.logo}>
-          <Ionicons name="location" size={36} color={colors.black} />
-        </View>
-        <Text style={styles.brand}>{APP_NAME}</Text>
+      <View style={[styles.hero, { paddingTop: insets.top + (kb ? 16 : 48) }]}>
+        {!kb && (
+          <View style={styles.logo}>
+            <Ionicons name="location" size={36} color={colors.black} />
+          </View>
+        )}
+        <Text style={[styles.brand, kb && { fontSize: 32 }]}>{APP_NAME}</Text>
         <Text style={styles.tagline}>Get there. Your way.</Text>
       </View>
 
       <View style={[styles.card, { paddingBottom: insets.bottom + 20 }]}>
-        {step !== 'phone' && (
-          <Pressable onPress={() => setStep(step === 'code' ? 'phone' : 'code')} hitSlop={12} style={styles.back}>
+        {step === 'code' && (
+          <Pressable onPress={() => { setStep('email'); setCode(''); setError(''); }} hitSlop={12} style={styles.back}>
             <Ionicons name="arrow-back" size={24} color={colors.black} />
           </Pressable>
         )}
 
-        {step === 'phone' && (
+        {step === 'email' && (
           <>
-            <Text style={styles.title}>What's your phone number?</Text>
-            <View style={styles.row}>
-              <View style={styles.cc}>
-                <Text style={styles.ccText}>🇺🇸 +1</Text>
-              </View>
-              <TextInput
-                style={[styles.input, { flex: 1 }]}
-                keyboardType="phone-pad"
-                placeholder="(206) 555-0123"
-                placeholderTextColor={colors.muted}
-                value={phone}
-                onChangeText={setPhone}
-                maxLength={14}
-                autoFocus
-              />
-            </View>
-            <Text style={styles.fine}>We'll text you a code to confirm your number.</Text>
-            <Button title="Continue" disabled={digits.length < 10} onPress={() => setStep('code')} />
+            <Text style={styles.title}>What's your email?</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              placeholder="you@example.com"
+              placeholderTextColor={colors.muted}
+              value={email}
+              onChangeText={setEmail}
+              autoFocus
+            />
+            <Text style={styles.fine}>We'll email you a code to sign in. No password needed.</Text>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Button
+              title={busy ? 'Sending…' : 'Continue'}
+              disabled={!validEmail || busy}
+              onPress={() => run(async () => { await sendCode(email); setStep('code'); })}
+            />
           </>
         )}
 
         {step === 'code' && (
           <>
-            <Text style={styles.title}>Enter the 4-digit code</Text>
-            <Text style={styles.sub}>Sent to +1 {phone}</Text>
+            <Text style={styles.title}>Enter the code we emailed you</Text>
+            <Text style={styles.sub}>Sent to {email.trim()}. Check spam if it's not there.</Text>
             <TextInput
               style={[styles.input, styles.codeInput]}
               keyboardType="number-pad"
-              placeholder="0000"
+              textContentType="oneTimeCode"
+              placeholder="000000"
               placeholderTextColor={colors.muted}
               value={code}
               onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-              maxLength={4}
+              maxLength={8}
               autoFocus
             />
-            <Text style={styles.fine}>Demo mode: any 4 digits will work.</Text>
-            <Button title="Verify" disabled={code.length !== 4} onPress={() => setStep('name')} />
+            {error ? <Text style={styles.error}>{error}</Text> : <View style={{ height: 14 }} />}
+            <Button
+              title={busy ? 'Checking…' : 'Verify'}
+              disabled={code.length < 6 || busy}
+              onPress={() => run(() => verifyCode(email, code))}
+            />
+            <Pressable onPress={() => run(() => sendCode(email))} style={styles.resend} disabled={busy}>
+              <Text style={styles.resendText}>Send a new code</Text>
+            </Pressable>
           </>
         )}
 
         {step === 'name' && (
           <>
-            <Text style={styles.title}>What should drivers call you?</Text>
+            <Text style={styles.title}>What should we call you?</Text>
             <TextInput
-              style={[styles.input, { marginBottom: 20 }]}
+              style={[styles.input, { marginBottom: 14 }]}
               placeholder="First name"
               placeholderTextColor={colors.muted}
               value={name}
@@ -84,13 +139,15 @@ export default function AuthScreen({ onDone }) {
               autoCapitalize="words"
               autoFocus
             />
+            {error ? <Text style={styles.error}>{error}</Text> : null}
             <Button
-              title="Get started"
-              disabled={name.trim().length < 2}
-              onPress={() => onDone({ name: name.trim(), phone: '+1 ' + phone })}
+              title={busy ? 'Saving…' : 'Get started'}
+              disabled={name.trim().length < 2 || busy}
+              onPress={() => run(() => onSaveName(name.trim()))}
             />
           </>
         )}
+        {busy ? <ActivityIndicator style={{ marginTop: 12 }} color={colors.black} /> : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -98,7 +155,7 @@ export default function AuthScreen({ onDone }) {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.black },
-  hero: { flex: 1, paddingHorizontal: 28 },
+  hero: { flex: 1, paddingHorizontal: 28, paddingBottom: 20, overflow: 'hidden' },
   logo: {
     width: 68,
     height: 68,
@@ -118,18 +175,8 @@ const styles = StyleSheet.create({
     paddingTop: 28,
   },
   back: { marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: '800', color: colors.black, marginBottom: 16 },
-  sub: { fontSize: 15, color: colors.gray, marginTop: -8, marginBottom: 16 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  cc: {
-    height: 56,
-    paddingHorizontal: 14,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  ccText: { fontSize: 17, fontWeight: '600', color: colors.black },
+  title: { fontSize: 24, fontWeight: '800', color: colors.black, marginBottom: 14 },
+  sub: { fontSize: 15, color: colors.gray, marginTop: -6, marginBottom: 14 },
   input: {
     height: 56,
     borderRadius: radius.md,
@@ -138,6 +185,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.black,
   },
-  codeInput: { fontSize: 28, letterSpacing: 12, fontWeight: '700', textAlign: 'center' },
+  codeInput: { fontSize: 28, letterSpacing: 10, fontWeight: '700', textAlign: 'center' },
   fine: { fontSize: 13, color: colors.gray, marginVertical: 14 },
+  error: { color: colors.danger, fontSize: 14, marginVertical: 10 },
+  resend: { alignSelf: 'center', paddingVertical: 14 },
+  resendText: { fontSize: 15, fontWeight: '600', color: colors.black, textDecorationLine: 'underline' },
 });

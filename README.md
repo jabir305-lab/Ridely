@@ -1,5 +1,14 @@
 # Ridely: ride-hailing app (iOS)
 
+## Backend (Supabase)
+1. Create a free project at supabase.com.
+2. SQL Editor → New query → paste all of `supabase-setup.sql` → Run.
+3. Authentication → Emails: add `{{ .Token }}` to the "Magic Link" and "Confirm signup" templates so people get a 6-digit code.
+4. Put the Project URL and anon key in `config.js`.
+5. Approve drivers in Table Editor → profiles: set `driver_status` to `approved` (and `vehicle_class` to `xl` or `black` for those cars).
+6. Change Ridely's cut or driver minimums any time in Table Editor → app_settings.
+
+
 A rider app in white, black and yellow, built with Expo (React Native).
 You can build it and upload it to the App Store **without a Mac**: Expo's cloud service (EAS) builds the iOS app for you.
 

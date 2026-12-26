@@ -10,7 +10,7 @@ const TIPS = [0, 2, 5, 10];
 export default function CompleteSheet({ driver, fare, destTitle, onDone }) {
   const [rating, setRating] = useState(5);
   const [tip, setTip] = useState(0);
-  const first = driver.name.split(' ')[0];
+  const first = (driver.name || 'your driver').split(' ')[0];
 
   return (
     <Sheet>
