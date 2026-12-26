@@ -19,7 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, radius } from './theme';
+import { colors, radius, float } from './theme';
 import DriverApplication from './DriverApplication';
 import RideTypes from './RideTypes';
 import { Avatar } from './photos';
@@ -347,8 +347,9 @@ function DriverHome({ profile, onOpenMenu, onProfileChanged }) {
         showsPointsOfInterest={false}
         showsCompass={false}
         userInterfaceStyle="light"
+        mapType="mutedStandard"
       >
-        {routeLine && <Polyline coordinates={routeLine} strokeColor={colors.black} strokeWidth={5} />}
+        {routeLine && <Polyline coordinates={routeLine} strokeColor={colors.black} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {ride && ride.status !== 'ontrip' && ride.status !== 'completed' && (
           <Marker coordinate={pickupOf(ride)} anchor={{ x: 0.5, y: 0.5 }}>
             <View style={styles.pickupDot}>
@@ -667,8 +668,8 @@ const styles = StyleSheet.create({
   },
   fareLabel: { color: colors.white, fontSize: 16, fontWeight: '600' },
   fareValue: { color: colors.yellow, fontSize: 24, fontWeight: '800' },
-  pickupDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center' },
-  pickupInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
-  destSquare: { width: 22, height: 22, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center' },
-  destInner: { width: 8, height: 8, backgroundColor: colors.yellow },
+  pickupDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white, ...float },
+  pickupInner: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.white },
+  destSquare: { width: 24, height: 24, borderRadius: 7, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white, ...float },
+  destInner: { width: 7, height: 7, borderRadius: 2, backgroundColor: colors.yellow },
 });

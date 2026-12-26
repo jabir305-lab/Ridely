@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors } from './theme';
+import { colors, float } from './theme';
 import {
   DEFAULT_LOCATION,
   typeInfo,
@@ -41,7 +41,7 @@ const PHASE_FOR = { requested: 'searching', accepted: 'enroute', arrived: 'arriv
 export function CarMarker() {
   return (
     <View style={styles.car}>
-      <Ionicons name="car-sport" size={16} color={colors.yellow} />
+      <Ionicons name="car-sport" size={17} color={colors.black} />
     </View>
   );
 }
@@ -289,6 +289,7 @@ export default function RiderApp({ profile, onOpenMenu }) {
         showsPointsOfInterest={false}
         showsCompass={false}
         userInterfaceStyle="light"
+        mapType="mutedStandard"
       >
         {showNearby &&
           nearby.map((c) => (
@@ -297,7 +298,7 @@ export default function RiderApp({ profile, onOpenMenu }) {
             </Marker>
           ))}
 
-        {routeLine && <Polyline coordinates={routeLine} strokeColor={colors.black} strokeWidth={5} />}
+        {routeLine && <Polyline coordinates={routeLine} strokeColor={colors.black} strokeWidth={6} lineCap="round" lineJoin="round" />}
 
         {showPickup && (
           <Marker coordinate={pickup} anchor={{ x: 0.5, y: 0.5 }}>
@@ -396,30 +397,38 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   car: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.black,
-    borderWidth: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.yellow,
+    borderWidth: 3,
     borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
+    ...float,
   },
   pickupDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: colors.black,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: colors.white,
+    ...float,
   },
-  pickupInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
+  pickupInner: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.white },
   destSquare: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
     backgroundColor: colors.black,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: colors.white,
+    ...float,
   },
-  destInner: { width: 8, height: 8, backgroundColor: colors.yellow },
+  destInner: { width: 7, height: 7, borderRadius: 2, backgroundColor: colors.yellow },
 });

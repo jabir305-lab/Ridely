@@ -1,55 +1,54 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from './theme';
-import { Sheet } from './ui';
+import { colors, radius, type } from './theme';
+import { Sheet, Chip, tap } from './ui';
 
 export default function HomeSheet({ name, recent, onSearch, onPickRecent }) {
   const h = new Date().getHours();
   const greeting = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const first = (name || '').split(' ')[0];
 
   return (
     <Sheet>
-      <Text style={styles.greet}>
-        {greeting}, {name}
-      </Text>
+      <Text style={styles.hello}>{greeting}</Text>
+      <Text style={styles.title}>Where to, {first}?</Text>
 
-      <Pressable style={({ pressed }) => [styles.whereTo, pressed && { opacity: 0.85 }]} onPress={onSearch}>
-        <Ionicons name="search" size={20} color={colors.black} />
-        <Text style={styles.whereText}>Where to?</Text>
-        <View style={styles.nowPill}>
-          <Ionicons name="time" size={14} color={colors.yellow} />
+      <Pressable
+        style={({ pressed }) => [styles.search, pressed && { transform: [{ scale: 0.985 }] }]}
+        onPress={() => {
+          tap();
+          onSearch();
+        }}
+      >
+        <View style={styles.searchIcon}>
+          <Ionicons name="search" size={18} color={colors.black} />
+        </View>
+        <Text style={styles.searchText}>Search destination</Text>
+        <View style={styles.now}>
+          <Ionicons name="time-outline" size={14} color={colors.black} />
           <Text style={styles.nowText}>Now</Text>
-          <Ionicons name="chevron-down" size={12} color={colors.yellow} />
         </View>
       </Pressable>
 
       {recent.length > 0 ? (
-        recent.slice(0, 2).map((p) => (
-          <Pressable key={p.id} style={styles.row} onPress={() => onPickRecent(p)}>
-            <View style={styles.rowIcon}>
-              <Ionicons name="time" size={18} color={colors.black} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {p.title}
-              </Text>
-              {p.subtitle ? (
-                <Text style={styles.rowSub} numberOfLines={1}>
-                  {p.subtitle}
-                </Text>
-              ) : null}
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
-        ))
+        <>
+          <Text style={styles.label}>Recent</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {recent.slice(0, 6).map((p) => (
+              <Chip key={p.id} icon="time-outline" label={p.title} onPress={() => onPickRecent(p)} />
+            ))}
+          </ScrollView>
+        </>
       ) : (
         <View style={styles.promo}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.promoTitle}>Your first ride</Text>
-            <Text style={styles.promoText}>Tap "Where to?" to book. Up-front prices, no surprises.</Text>
+          <View style={styles.promoBadge}>
+            <Ionicons name="heart" size={16} color={colors.black} />
           </View>
-          <Ionicons name="car-sport" size={44} color={colors.black} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.promoTitle}>Fair fares, happy drivers</Text>
+            <Text style={styles.promoText}>See exactly what your driver earns before you book.</Text>
+          </View>
         </View>
       )}
     </Sheet>
@@ -57,46 +56,55 @@ export default function HomeSheet({ name, recent, onSearch, onPickRecent }) {
 }
 
 const styles = StyleSheet.create({
-  greet: { fontSize: 22, fontWeight: '800', color: colors.black, marginBottom: 14 },
-  whereTo: {
+  hello: { ...type.caption, color: colors.gray, textTransform: 'none' },
+  title: { ...type.title, color: colors.black, marginTop: 2, marginBottom: 16 },
+  search: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    height: 58,
-    paddingHorizontal: 16,
-    marginBottom: 8,
-  },
-  whereText: { flex: 1, fontSize: 19, fontWeight: '700', color: colors.black, marginLeft: 12 },
-  nowPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.black,
+    height: 60,
     borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  nowText: { color: colors.yellow, fontWeight: '700', marginHorizontal: 5 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
-  rowIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
     backgroundColor: colors.surface,
+    paddingLeft: 8,
+    paddingRight: 8,
+  },
+  searchIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.yellow,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
   },
-  rowTitle: { fontSize: 16, fontWeight: '600', color: colors.black },
-  rowSub: { fontSize: 14, color: colors.gray, marginTop: 2 },
+  searchText: { flex: 1, fontSize: 18, fontWeight: '600', color: colors.gray, marginLeft: 12 },
+  now: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.white,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    height: 36,
+  },
+  nowText: { fontWeight: '700', fontSize: 14, color: colors.black },
+  label: { ...type.caption, color: colors.gray, marginTop: 18, marginBottom: 8 },
+  chips: { gap: 8, paddingRight: 8 },
   promo: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.yellow,
+    gap: 12,
+    backgroundColor: colors.black,
     borderRadius: radius.md,
     padding: 16,
-    marginTop: 8,
+    marginTop: 16,
   },
-  promoTitle: { fontSize: 17, fontWeight: '800', color: colors.black },
-  promoText: { fontSize: 14, color: colors.ink, marginTop: 4, marginRight: 10 },
+  promoBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoTitle: { fontSize: 16, fontWeight: '800', color: colors.white },
+  promoText: { fontSize: 14, color: '#C7C7CC', marginTop: 2 },
 });

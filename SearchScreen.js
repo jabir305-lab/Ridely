@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: colors.black },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: colors.black, letterSpacing: -0.3 },
   fields: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.black,
     borderWidth: 2,
-    borderColor: colors.yellow,
+    borderColor: colors.black,
   },
   section: { fontSize: 14, fontWeight: '700', color: colors.gray, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 },
   empty: { fontSize: 15, color: colors.gray, paddingHorizontal: 24, paddingTop: 24, lineHeight: 21 },
